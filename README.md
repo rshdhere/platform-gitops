@@ -6,16 +6,16 @@ directories. Kubernetes names and Vault paths use the unnumbered `environment`.
 
 ## Release flow
 
-![Release flow from local development and PR preview through DEV and SIT. QA, performance and security testing run in parallel before staging, UAT, pre-production, canary and production. The last arrow shows failover to DR and failback to production.](docs/release-flow.png)
+![Local development and PR preview lead to 01 development and 02 systems integration testing. The 02.1 QA testing, 02.2 performance testing and 02.3 security testing tracks run in parallel. Releases continue through 03 staging, 04 user acceptance testing, 05 pre-production, 06 canary and 07 production. Arrows show failover to 08 disaster recovery and failback to production.](charts/docs/release-flow.png)
 
-[Editable Excalidraw source](docs/release-flow.excalidraw)
+[Editable Excalidraw source](charts/docs/release-flow.excalidraw)
 
 Local development and pull request previews stay in each project's workflow.
 GitOps starts at **DEV**. Promote a candidate by updating the destination's
 image tags in a pull request. Keep hosts, credentials and storage settings
 specific to that destination.
 
-The three `2.x` tracks run in parallel against the same SIT candidate.
+The three test tracks run in parallel against the same SIT candidate.
 Review their results together before promoting to staging. Argo CD reconciles
 each enabled release independently. Promotions between stages are manual.
 
