@@ -1,7 +1,7 @@
 enabled: false
-environment: qa
+environment: qa-testing
 labels:
-  app.kubernetes.io/environment: qa
+  app.kubernetes.io/environment: qa-testing
 
 images:
   orchestrator:

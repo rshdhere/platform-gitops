@@ -7,10 +7,11 @@ from pathlib import Path
 import yaml
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ARGOCD = Path(__file__).resolve().parents[1]
+ROOT = ARGOCD.parent
 ENVIRONMENTS = ROOT / "environments"
 STAGES = (
-    "1-dev", "2-sit", "2.1-qa", "2.2-performance-testing", "2.3-security-testing",
+    "1-dev", "2-sit", "2.1-qa-testing", "2.2-performance-testing", "2.3-security-testing",
     "3-staging", "4-uat", "5-pre-production", "6-canary", "7-prod", "8-disaster-recovery",
 )
 
@@ -34,7 +35,7 @@ def check_layout():
 
 def check_ownership(paths):
     standalone = {}
-    for path in (ROOT / "argocd/applications").glob("*.yaml"):
+    for path in (ARGOCD / "applications").glob("*.yaml"):
         app = read(path)
         source = app["spec"].get("source", {})
         if not source.get("path", "").startswith("charts/"):
@@ -45,7 +46,7 @@ def check_ownership(paths):
             raise SystemExit(f"Invalid or duplicate Helm values reference in {path}")
         standalone[values] = (app["metadata"]["name"], app["spec"]["destination"]["namespace"])
 
-    appset = read(ROOT / "argocd/applicationsets/workloads.yaml")
+    appset = read(ARGOCD / "applicationsets/workloads.yaml")
     generator = appset["spec"]["generators"][0]
     if generator["selector"]["matchLabels"].get("enabled") != "true":
         raise SystemExit("The ApplicationSet must select enabled releases")

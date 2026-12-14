@@ -1,5 +1,5 @@
 enabled: false
-environment: qa
+environment: qa-testing
 
 images:
   frontend:

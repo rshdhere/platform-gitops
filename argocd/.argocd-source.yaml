@@ -1,0 +1,4 @@
+# +argocd:skip-file-rendering
+# Protect root Applications installed before bootstrap moved under argocd/.
+directory:
+  exclude: 'bootstrap/**'
