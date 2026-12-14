@@ -6,19 +6,9 @@ directories. Kubernetes names and Vault paths use the unnumbered `environment`.
 
 ## Release flow
 
-```mermaid
-flowchart TD
-    Local[Local Development] --> Preview[Pull Request / Preview]
-    Preview --> DEV --> SIT
-    SIT --> QA
-    SIT --> Performance[Performance Testing]
-    SIT --> Security[Security Testing]
-    QA --> STAGING
-    Performance --> STAGING
-    Security --> STAGING
-    STAGING --> UAT --> PreProduction[PRE-PRODUCTION] --> CANARY --> PROD
-    PROD <--> DR[Disaster Recovery]
-```
+![Release flow from local development and PR preview through DEV and SIT. QA, performance and security testing run in parallel before staging, UAT, pre-production, canary and production. The last arrow shows failover to DR and failback to production.](docs/release-flow.png)
+
+[Editable Excalidraw source](docs/release-flow.excalidraw)
 
 Local development and pull request previews stay in each project's workflow.
 GitOps starts at **DEV**. Promote a candidate by updating the destination's
