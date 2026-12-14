@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: metaverse
+  namespace: argocd
+spec:
+  destination:
+    namespace: metaverse
+    server: https://kubernetes.default.svc
+  source:
+    path: charts/metaverse
+    repoURL: https://github.com/rshdhere/platform-gitops.git
+    targetRevision: HEAD
+    helm:
+      valueFiles:
+        - ../../environments/7-prod/metaverse/values.yaml
+  project: platform
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,2 +1,13 @@
 # Local-only GitOps runbook (not part of the Argo CD source of truth)
 apply.md
+
+# Local credentials and unsealed secrets, including environment overrides
+.env
+.env.*
+!.env.example
+secrets.yaml
+secrets.yml
+kubeseal-cert.pem
+
+# Local Helm artifacts
+*.tgz

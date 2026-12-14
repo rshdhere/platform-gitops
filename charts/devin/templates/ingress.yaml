@@ -1,0 +1,42 @@
+{{- if and .Values.enabled (eq .Values.execution.mode "external") }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  name: devin-ingress
+  namespace: {{ include "devin.namespace" (list . "app") }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer | quote }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.webHost | quote }}
+      secretName: {{ .Values.ingress.webTLSSecret | quote }}
+    - hosts:
+        - {{ .Values.ingress.apiHost | quote }}
+      secretName: {{ .Values.ingress.apiTLSSecret | quote }}
+  rules:
+    - host: {{ .Values.ingress.webHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: devin-web
+                port:
+                  number: 80
+    - host: {{ .Values.ingress.apiHost | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: devin-server
+                port:
+                  number: 8080
+{{- end }}

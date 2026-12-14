@@ -1,0 +1,37 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: devin-staging
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/rshdhere/platform-gitops.git
+    targetRevision: HEAD
+    path: charts/devin
+    helm:
+      valueFiles:
+        - ../../environments/3-staging/devin/values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: devin-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: devin.baby
+      kind: FirecrackerHost
+      jqPathExpressions:
+        - .status
+    - group: apps
+      kind: StatefulSet
+      name: devin-postgres
+      jqPathExpressions:
+        - .spec.volumeClaimTemplates[]?.status

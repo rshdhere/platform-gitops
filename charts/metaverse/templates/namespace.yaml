@@ -1,0 +1,9 @@
+{{- if and .Values.enabled .Values.createNamespace }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "metaverse.namespace" . }}
+  labels:
+    app.kubernetes.io/name: metaverse
+    app.kubernetes.io/part-of: metaverse
+{{- end }}

@@ -1,0 +1,40 @@
+{{- if .Values.enabled }}
+{{- if not (has .Values.execution.mode (list "external" "in-cluster")) }}
+{{- fail "execution.mode must be external or in-cluster" }}
+{{- end }}
+{{- if eq .Values.execution.mode "external" }}
+{{- $hosts := .Values.execution.hosts }}
+{{- if not $hosts }}
+{{- fail "execution.hosts must include at least one external host" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devin-platform
+  namespace: {{ include "devin.namespace" (list . "app") }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+data:
+  EXECUTION_WORKER_URL: {{ default (first $hosts).schedulerAddress .Values.execution.workerURL | quote }}
+  SCHEDULER_URL: http://devin-brain:9092
+{{- range $host := $hosts }}
+---
+apiVersion: devin.baby/v1
+kind: FirecrackerHost
+metadata:
+  name: {{ required "execution host name is required" $host.name }}
+  namespace: {{ include "devin.namespace" (list $ "firecracker") }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  address: {{ required "execution host address is required" $host.address | quote }}
+  schedulerAddress: {{ required "execution host schedulerAddress is required" $host.schedulerAddress | quote }}
+  capacity:
+    {{- required "execution host capacity is required" $host.capacity | toYaml | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

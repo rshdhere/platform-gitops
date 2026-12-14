@@ -1,0 +1,21 @@
+enabled: false
+environment: disaster-recovery
+
+images:
+  frontend:
+    tag: ""
+  backend:
+    tag: ""
+  websocket:
+    tag: ""
+
+backendSecret:
+  name: ""
+ingress:
+  enabled: false
+  frontend:
+    host: ""
+  backend:
+    host: ""
+  websocket:
+    host: ""

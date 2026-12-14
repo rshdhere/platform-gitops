@@ -1,0 +1,17 @@
+{{- if and .Values.enabled .Values.createNamespaces }}
+{{- $names := list }}
+{{- range $tier := list "app" "system" "sandboxes" "firecracker" }}
+{{- $names = append $names (include "devin.namespace" (list $ $tier)) }}
+{{- end }}
+{{- range $name := uniq $names }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- toYaml $.Values.labels | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+{{- end }}
+{{- end }}

@@ -1,0 +1,120 @@
+{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devin-orchestrator
+  namespace: {{ include "devin.namespace" (list . "system") }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+    app: devin-orchestrator
+spec:
+  replicas: {{ .Values.replicas.orchestrator }}
+  selector:
+    matchLabels:
+      app: devin-orchestrator
+  template:
+    metadata:
+      labels:
+        app: devin-orchestrator
+    spec:
+      serviceAccountName: devin-orchestrator
+      containers:
+        - name: orchestrator
+          image: {{ include "devin.image" (list . "orchestrator") | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: 9090
+              name: http
+          env:
+            - name: ORCHESTRATOR_NODE_REGISTER_ENABLED
+              value: {{ eq .Values.execution.mode "in-cluster" | quote }}
+            - name: ORCHESTRATOR_CONTROLLER_ENABLED
+              value: "true"
+            - name: ORCHESTRATOR_DRY_RUN
+              value: "false"
+            {{- /* Keep pod template ordering stable for each namespace layout. */}}
+            {{- if .Values.namespaces }}
+            - name: ORCHESTRATOR_PORT
+              value: "9090"
+            - name: SANDBOX_NAMESPACE
+              value: {{ include "devin.namespace" (list . "sandboxes") }}
+            - name: FIRECRACKER_NAMESPACE
+              value: {{ include "devin.namespace" (list . "firecracker") }}
+            - name: APP_NAMESPACE
+              value: {{ include "devin.namespace" (list . "app") }}
+            {{- else }}
+            {{- range $name := list "APP_NAMESPACE" "SANDBOX_NAMESPACE" "FIRECRACKER_NAMESPACE" }}
+            - name: {{ $name }}
+              value: {{ include "devin.namespace" (list $ "app") }}
+            {{- end }}
+            - name: ORCHESTRATOR_PORT
+              value: "9090"
+            {{- end }}
+            - name: SANDBOX_DEFAULT_RUNTIME
+              value: nextjs
+            - name: FIRECRACKER_NODE_LABEL
+              value: devin.baby/firecracker-host
+            - name: FIRECRACKER_HOST_PORT
+              value: "9092"
+            - name: SCHEDULER_PORT
+              value: "9091"
+            - name: FIRECRACKER_DEFAULT_HOST_CPU
+              value: "8"
+            - name: FIRECRACKER_DEFAULT_HOST_MEMORY
+              value: 16Gi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devin-orchestrator
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  namespace: {{ include "devin.namespace" (list . "system") }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+    app: devin-orchestrator
+spec:
+  selector:
+    app: devin-orchestrator
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http
+{{- if .Values.orchestrator.internalLoadBalancer }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: devin-orchestrator-lb
+  namespace: {{ include "devin.namespace" (list . "system") }}
+  labels:
+    {{- toYaml .Values.labels | nindent 4 }}
+    app: devin-orchestrator
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    {{- include "devin.nlbAnnotations" . | nindent 4 }}
+spec:
+  type: LoadBalancer
+  selector:
+    app: devin-orchestrator
+  ports:
+    - name: http
+      port: 9090
+      targetPort: 9090
+      protocol: TCP
+{{- end }}
+{{- end }}

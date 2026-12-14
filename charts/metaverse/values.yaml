@@ -1,0 +1,67 @@
+enabled: false
+environment: ""
+namespace: ""
+createNamespace: false
+clusterRoleName: ""
+
+imagePullPolicy: Always
+images:
+  frontend:
+    repository: rshdhere/metaverse-frontend
+    tag: ""
+  backend:
+    repository: rshdhere/metaverse-backend
+    tag: ""
+  websocket:
+    repository: rshdhere/metaverse-websocket
+    tag: ""
+  kubectl: bitnami/kubectl@sha256:4c5f63828f5170142d714cdf1f96bad9e223f7ad79bd67d6d6b21e59a188c514
+replicas:
+  frontend: 1
+  backend: 1
+  websocket: 1
+
+# The backend and WebSocket server share one Secret. Provide ciphertext
+# only if the chart should create a SealedSecret for this environment.
+backendSecret:
+  name: ""
+  encryptedData: {}
+
+services:
+  frontend:
+    port: 80
+    targetPort: http
+  backend:
+    port: 8082
+    targetPort: http
+  websocket:
+    port: 8083
+    targetPort: ws
+
+ingress:
+  enabled: false
+  className: nginx
+  clusterIssuer: letsencrypt-prod
+  frontend:
+    host: ""
+    path: /
+    tlsSecretName: metaverse-ui-tls
+  backend:
+    host: ""
+    path: /
+    tlsSecretName: game-server-tls
+  websocket:
+    host: ""
+    path: /ws
+    tlsSecretName: metaverse-ws-tls
+
+certificate:
+  enabled: false
+  secretName: metaverse-tls
+
+# Scale the stateless frontend independently of the media and WS servers.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 75

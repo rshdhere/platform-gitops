@@ -1,0 +1,34 @@
+enabled: true
+environment: prod
+createNamespaces: true
+installCRDs: true
+namespaces:
+  app: devin-app
+  system: devin-system
+  sandboxes: devin-sandboxes
+  firecracker: devin-firecracker
+clusterRoleName: devin-orchestrator
+
+images:
+  orchestrator:
+    tag: "1c65b8fa10ef6d246da1d02e697696be0bb2d98b"
+  server:
+    tag: "1c65b8fa10ef6d246da1d02e697696be0bb2d98b"
+  web:
+    tag: "1c65b8fa10ef6d246da1d02e697696be0bb2d98b"
+  brain:
+    tag: "1c65b8fa10ef6d246da1d02e697696be0bb2d98b"
+
+ingress:
+  webHost: devin.baby
+  apiHost: api.devin.baby
+postgres:
+  internalLoadBalancer: true
+execution:
+  hosts:
+    - name: devin-production-fc-01
+      address: http://10.0.4.73:9092
+      schedulerAddress: http://10.0.4.73:9091
+      capacity:
+        cpu: 8
+        memory: 16Gi

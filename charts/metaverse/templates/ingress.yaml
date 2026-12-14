@@ -1,0 +1,33 @@
+{{- if and .Values.enabled .Values.ingress.enabled }}
+{{- $components := list "frontend" "backend" "websocket" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: metaverse-ingress
+  namespace: {{ include "metaverse.namespace" . }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    {{- range $name := $components }}
+    {{- $route := index $.Values.ingress $name }}
+    - hosts:
+        - {{ required (printf "ingress.%s.host is required" $name) $route.host | quote }}
+      secretName: {{ $route.tlsSecretName }}
+    {{- end }}
+  rules:
+    {{- range $name := $components }}
+    {{- $route := index $.Values.ingress $name }}
+    - host: {{ $route.host | quote }}
+      http:
+        paths:
+          - path: {{ $route.path | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: metaverse-{{ $name }}
+                port:
+                  number: {{ (index $.Values.services $name).port }}
+    {{- end }}
+{{- end }}

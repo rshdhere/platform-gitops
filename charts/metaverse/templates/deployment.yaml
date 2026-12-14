@@ -1,0 +1,199 @@
+{{- if .Values.enabled }}
+{{- $secret := required "backendSecret.name is required" .Values.backendSecret.name }}
+# Metaverse Frontend (client)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metaverse-frontend
+  namespace: {{ include "metaverse.namespace" . }}
+  labels:
+    app: metaverse-frontend
+    component: client
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas.frontend }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: metaverse-frontend
+  template:
+    metadata:
+      labels:
+        app: metaverse-frontend
+        component: client
+    spec:
+      containers:
+        - name: frontend
+          image: {{ include "metaverse.image" (list . "frontend") | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: 3001
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Metaverse Backend (server + mediasoup)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metaverse-backend
+  namespace: {{ include "metaverse.namespace" . }}
+spec:
+  replicas: {{ .Values.replicas.backend }}
+  selector:
+    matchLabels:
+      app: metaverse-backend
+  template:
+    metadata:
+      labels:
+        app: metaverse-backend
+    spec:
+      serviceAccountName: metaverse-backend-sa
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      initContainers:
+        - name: resolve-node-external-ip
+          image: {{ .Values.images.kubectl | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              EXT_IP="$(kubectl get node "${K8S_NODE_NAME}" -o jsonpath='{.status.addresses[?(@.type=="ExternalIP")].address}')"
+              test -n "${EXT_IP}" || { echo "ExternalIP not found for ${K8S_NODE_NAME}" >&2; exit 1; }
+              echo -n "${EXT_IP}" > /work/node_external_ip
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          volumeMounts:
+            - name: node-ip
+              mountPath: /work
+
+      containers:
+        - name: backend
+          image: {{ include "metaverse.image" (list . "backend") | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              export K8S_NODE_EXTERNAL_IP="$(cat /work/node_external_ip)"
+              export MEDIASOUP_ANNOUNCED_IP="${K8S_NODE_EXTERNAL_IP}"
+              echo "[startup] node=${K8S_NODE_NAME} announced=${MEDIASOUP_ANNOUNCED_IP}"
+              exec bun run apps/server/src/bin.ts
+
+          ports:
+            - name: http
+              containerPort: 8082
+              protocol: TCP
+            - name: rtc-udp-start
+              containerPort: 40000
+              protocol: UDP
+            - name: rtc-udp-end
+              containerPort: 40100
+              protocol: UDP
+
+          env:
+            - name: PORT
+              value: "8082"
+
+            - name: MEDIASOUP_RTC_MIN_PORT
+              value: "40000"
+
+            - name: MEDIASOUP_RTC_MAX_PORT
+              value: "40100"
+
+            - name: RUNTIME
+              value: "kubernetes"
+
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+
+          envFrom:
+            - secretRef:
+                name: {{ $secret | quote }}
+
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: node-ip
+              mountPath: /work
+      volumes:
+        - name: node-ip
+          emptyDir: {}
+---
+# Metaverse WebSocket layer
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metaverse-websocket
+  namespace: {{ include "metaverse.namespace" . }}
+  labels:
+    app: metaverse-websocket
+    component: ws
+spec:
+  replicas: {{ .Values.replicas.websocket }}
+  selector:
+    matchLabels:
+      app: metaverse-websocket
+  template:
+    metadata:
+      labels:
+        app: metaverse-websocket
+        component: ws
+    spec:
+      containers:
+        - name: websocket
+          image: {{ include "metaverse.image" (list . "websocket") | quote }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: ws
+              containerPort: 8083
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:
+            tcpSocket:
+              port: ws
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: ws
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          envFrom:
+            - secretRef:
+                name: {{ $secret | quote }}
+                optional: false
+{{- end }}

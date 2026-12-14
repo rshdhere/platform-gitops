@@ -1,0 +1,64 @@
+# Activate only from an environment file with pinned images.
+enabled: false
+environment: ""
+
+# By default all components share devin-<environment>. One release owns
+# the cluster-wide CRDs and can split the components across namespaces.
+namespaces: {}
+createNamespaces: false
+installCRDs: false
+clusterRoleName: ""
+labels:
+  app.kubernetes.io/part-of: devin
+  app.kubernetes.io/managed-by: argocd
+
+imagePullPolicy: IfNotPresent
+images:
+  orchestrator:
+    repository: rshdhere/devin-orchestrator
+    tag: ""
+  server:
+    repository: rshdhere/devin-server
+    tag: ""
+  web:
+    repository: rshdhere/devin-web
+    tag: ""
+  brain:
+    repository: rshdhere/devin-brain
+    tag: ""
+replicas:
+  orchestrator: 1
+  server: 1
+  web: 1
+  brain: 1
+
+ingress:
+  className: nginx
+  clusterIssuer: letsencrypt-prod
+  webHost: ""
+  apiHost: ""
+  webTLSSecret: devin-web-tls
+  apiTLSSecret: devin-api-tls
+
+secretStore: vault-backend
+postgres:
+  image: postgres:16-alpine
+  storageClass: gp2
+  storageSize: 20Gi
+  internalLoadBalancer: false
+  secretDeletionPolicy: ""
+  secretMergePolicy: ""
+
+orchestrator:
+  internalLoadBalancer: false
+
+execution:
+  # external runs the app with registered hosts. in-cluster runs the
+  # orchestrator and KVM worker pool only, as in the original pool base.
+  mode: external
+  hosts: []
+  # If empty, use the first host's schedulerAddress.
+  workerURL: ""
+  firecrackerImage: devin-firecracker-host:latest
+  schedulerImage: devin-scheduler:latest
+  legacyScheduler: false

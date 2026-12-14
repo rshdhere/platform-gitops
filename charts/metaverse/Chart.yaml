@@ -1,0 +1,5 @@
+apiVersion: v2
+name: metaverse
+description: Metaverse frontend, media backend and WebSocket server
+type: application
+version: 0.1.0

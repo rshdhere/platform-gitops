@@ -1,0 +1,33 @@
+enabled: true
+environment: staging
+labels:
+  app.kubernetes.io/environment: staging
+
+images:
+  orchestrator:
+    tag: "a034e2f82606dbf3d0554c7b732270ff2663cde4"
+  server:
+    tag: "a034e2f82606dbf3d0554c7b732270ff2663cde4"
+  web:
+    tag: "a034e2f82606dbf3d0554c7b732270ff2663cde4-staging"
+  brain:
+    tag: "a034e2f82606dbf3d0554c7b732270ff2663cde4"
+
+ingress:
+  webHost: staging.devin.baby
+  apiHost: staging-api.devin.baby
+postgres:
+  internalLoadBalancer: true
+  secretDeletionPolicy: Retain
+  secretMergePolicy: Replace
+orchestrator:
+  internalLoadBalancer: true
+execution:
+  # The shared worker requires its exact SCHEDULER_HOST_NAME.
+  hosts:
+    - name: devin-production-fc-01
+      address: http://10.0.4.73:9092
+      schedulerAddress: http://10.0.4.73:9091
+      capacity:
+        cpu: 8
+        memory: 16Gi

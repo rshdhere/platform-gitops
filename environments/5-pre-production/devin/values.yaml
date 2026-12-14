@@ -1,0 +1,19 @@
+enabled: false
+environment: pre-production
+labels:
+  app.kubernetes.io/environment: pre-production
+
+images:
+  orchestrator:
+    tag: ""
+  server:
+    tag: ""
+  web:
+    tag: ""
+  brain:
+    tag: ""
+ingress:
+  webHost: ""
+  apiHost: ""
+execution:
+  hosts: []
